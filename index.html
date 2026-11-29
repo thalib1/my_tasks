@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Tasks</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, sans-serif;
+      background: #eef2ff;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .app { width: 100%; max-width: 420px; }
+    h1 { color: #4f46e5; font-size: 2rem; text-align: center; }
+    .credit { text-align: center; color: #6b7280; font-size: 0.9rem; margin-bottom: 20px; }
+    form { display: flex; gap: 8px; margin-bottom: 16px; }
+    input {
+      flex: 1; padding: 14px; font-size: 1rem;
+      border: 2px solid #c7d2fe; border-radius: 12px; outline: none;
+    }
+    input:focus { border-color: #4f46e5; }
+    button.add {
+      padding: 0 20px; font-size: 1.5rem; color: white;
+      background: #4f46e5; border: none; border-radius: 12px;
+    }
+    ul { list-style: none; }
+    li {
+      display: flex; align-items: center; gap: 12px;
+      background: white; padding: 14px; border-radius: 12px;
+      margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    li span { flex: 1; font-size: 1rem; word-break: break-word; }
+    li.done span { text-decoration: line-through; color: #9ca3af; }
+    li input[type=checkbox] { width: 22px; height: 22px; accent-color: #4f46e5; flex: none; }
+    .del { background: none; border: none; font-size: 1.2rem; color: #ef4444; }
+    .empty { text-align: center; color: #9ca3af; margin-top: 30px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>My Tasks</h1>
+    <p class="credit">by Future Maker Thalib</p>
+
+    <form id="form">
+      <input id="text" placeholder="Add a task..." autocomplete="off">
+      <button class="add" type="submit">+</button>
+    </form>
+
+    <ul id="list"></ul>
+    <p class="empty" id="empty">No tasks yet. Add one above!</p>
+  </div>
+
+  <script>
+    const form = document.getElementById('form');
+    const text = document.getElementById('text');
+    const list = document.getElementById('list');
+    const empty = document.getElementById('empty');
+
+    // Load saved tasks from the phone's storage
+    let tasks = [];
+    try { tasks = JSON.parse(localStorage.getItem('tasks')) || []; } catch (e) {}
+
+    function save() {
+      try { localStorage.setItem('tasks', JSON.stringify(tasks)); } catch (e) {}
+    }
+
+    function render() {
+      list.innerHTML = '';
+      tasks.forEach((task, i) => {
+        const li = document.createElement('li');
+        if (task.done) li.className = 'done';
+
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.checked = task.done;
+        check.onchange = () => { tasks[i].done = check.checked; save(); render(); };
+
+        const span = document.createElement('span');
+        span.textContent = task.text;
+
+        const del = document.createElement('button');
+        del.className = 'del';
+        del.textContent = '✕';
+        del.onclick = () => { tasks.splice(i, 1); save(); render(); };
+
+        li.append(check, span, del);
+        list.appendChild(li);
+      });
+      empty.style.display = tasks.length ? 'none' : 'block';
+    }
+
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const value = text.value.trim();
+      if (!value) return;
+      tasks.push({ text: value, done: false });
+      text.value = '';
+      save();
+      render();
+    };
+
+    render();
+
+    // Lets the app work offline and be installed
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>
